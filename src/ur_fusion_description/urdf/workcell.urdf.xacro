@@ -1,32 +1,34 @@
 <?xml version="1.0"?>
 <!--
-  Industrial work cell around the arm: a belt conveyor carrying the part to be
-  ranged, a pallet station, the robot's control cabinet with a stack light,
-  safety fencing, a light curtain on the open side and floor markings.
+  Industrial work cell around the arm: a belt conveyor carrying the cabbage to be
+  ranged, a pallet heaped with cabbages, the robot's control cabinet with a stack
+  light, safety fencing, a light curtain on the open side and floor markings.
 
   It is static scenery. The same description is spawned into Gazebo (where the
   sensor beams see it) and shown in RViz.
 
-  The part on the conveyor is what the arm measures. Its top face is at
-  z = belt_height + part_height = 0.85 m, centred at (0.55, 0). With the arm on
-  its 1.30 m riser that is (0.55, 0, -0.45) in base_link, which must match
+  The cabbage on the conveyor under the arm is the part it measures. Its flat top
+  is at z = belt_height + part_height = 0.85 m, centred at (0.55, 0). With the arm
+  on its 1.30 m riser that is (0.55, 0, -0.45) in base_link, which must match
   scan_motion_node's surface_point.
+
+  The cabbage meshes come from scripts/make_cabbage_meshes.py. Their top is flat
+  out to 60 mm from the centre so every sensor beam sees the same height as the
+  ground-truth ray; part_height must equal the script's HEIGHT.
 -->
 <robot xmlns:xacro="http://wiki.ros.org/xacro" name="workcell">
   <xacro:property name="conveyor_x" value="0.55"/>
   <xacro:property name="conveyor_length" value="3.0"/>
   <xacro:property name="belt_width" value="0.45"/>
   <xacro:property name="belt_height" value="0.70"/>
-  <xacro:property name="part_size" value="0.35"/>
   <xacro:property name="part_height" value="0.15"/>
   <xacro:property name="fence_height" value="2.0"/>
 
   <material name="aluminium"><color rgba="0.74 0.76 0.78 1"/></material>
   <material name="belt_rubber"><color rgba="0.10 0.10 0.11 1"/></material>
   <material name="drive_blue"><color rgba="0.12 0.30 0.60 1"/></material>
-  <material name="cardboard"><color rgba="0.72 0.55 0.35 1"/></material>
-  <material name="cardboard_dark"><color rgba="0.62 0.46 0.28 1"/></material>
-  <material name="packing_tape"><color rgba="0.82 0.70 0.50 1"/></material>
+  <material name="cabbage_heart"><color rgba="0.52 0.72 0.34 1"/></material>
+  <material name="cabbage_leaf"><color rgba="0.22 0.46 0.18 1"/></material>
   <material name="pallet_wood"><color rgba="0.80 0.67 0.48 1"/></material>
   <material name="safety_yellow"><color rgba="0.96 0.76 0.05 1"/></material>
   <material name="fence_black"><color rgba="0.09 0.09 0.10 1"/></material>
@@ -86,6 +88,34 @@
     </xacro:if>
   </xacro:macro>
 
+  <!-- One cabbage standing with the centre of its base at xyz: the pale head plus
+       a ring of darker outer leaves. scale 1 is 150 mm tall, 190 mm across. -->
+  <xacro:macro name="cabbage" params="xyz yaw:=0 scale:=1 roll:=0 pitch:=0">
+    <xacro:property name="mesh" value="package://ur_fusion_description/meshes/cabbage"/>
+    <visual>
+      <origin xyz="${xyz}" rpy="${roll} ${pitch} ${yaw}"/>
+      <geometry><mesh filename="${mesh}_head.stl" scale="${scale} ${scale} ${scale}"/></geometry>
+      <material name="cabbage_heart"/>
+    </visual>
+    <visual>
+      <origin xyz="${xyz}" rpy="${roll} ${pitch} ${yaw}"/>
+      <geometry><mesh filename="${mesh}_leaves.stl" scale="${scale} ${scale} ${scale}"/></geometry>
+      <material name="cabbage_leaf"/>
+    </visual>
+  </xacro:macro>
+
+  <!-- `count` cabbages stepping by (dx, dy), each turned, tipped and sized a little
+       differently; `seed` picks the variation, so the heap is the same every run. -->
+  <xacro:macro name="cabbage_row" params="x y z dx dy count seed">
+    <xacro:if value="${count > 0}">
+      <xacro:cabbage xyz="${x} ${y} ${z}" yaw="${seed * 2.4}"
+                     scale="${0.86 + 0.035 * (seed * 7 % 5)}"
+                     roll="${0.12 * sin(seed * 1.9)}" pitch="${0.12 * cos(seed * 2.7)}"/>
+      <xacro:cabbage_row x="${x + dx}" y="${y + dy}" z="${z}" dx="${dx}" dy="${dy}"
+                         count="${count - 1}" seed="${seed + 1}"/>
+    </xacro:if>
+  </xacro:macro>
+
   <!-- One welded-mesh guard panel with a post at its start, along x or y. -->
   <xacro:macro name="fence_panel" params="x y length along">
     <xacro:property name="ux" value="${1 if along == 'x' else 0}"/>
@@ -139,26 +169,28 @@
     </geometry>
   </xacro:fixed_part>
 
-  <!-- The part being measured, plus cartons queued up and down the line. -->
+  <!-- The cabbage being measured (full size, square on, so its flat top is exactly
+       part_height above the belt), plus more queued up and down the line. -->
   <xacro:fixed_part name="inspected_part">
     <geometry>
-    <xacro:solid_block xyz="${conveyor_x} 0 ${belt_height + part_height / 2}"
-                       size="${part_size} ${part_size} ${part_height}" material="cardboard"/>
-    <xacro:block xyz="${conveyor_x} 0 ${belt_height + part_height + 0.0005}"
-                 size="0.06 ${part_size + 0.002} 0.001" material="packing_tape"/>
+    <xacro:cabbage xyz="${conveyor_x} 0 ${belt_height}"/>
+    <collision>
+      <origin xyz="${conveyor_x} 0 ${belt_height + part_height / 2}"/>
+      <geometry><cylinder radius="0.095" length="${part_height}"/></geometry>
+    </collision>
     </geometry>
   </xacro:fixed_part>
 
-  <xacro:fixed_part name="queued_cartons">
+  <xacro:fixed_part name="queued_cabbages">
     <geometry>
-    <xacro:solid_block xyz="${conveyor_x} -0.95 ${belt_height + 0.10}" size="0.32 0.30 0.20"
-                       material="cardboard_dark"/>
-    <xacro:solid_block xyz="${conveyor_x} 1.00 ${belt_height + 0.06}" size="0.38 0.30 0.12"
-                       material="cardboard"/>
+    <xacro:cabbage xyz="${conveyor_x} -0.62 ${belt_height}" yaw="1.1" scale="0.93"/>
+    <xacro:cabbage xyz="${conveyor_x} -1.05 ${belt_height}" yaw="2.6" scale="0.97"/>
+    <xacro:cabbage xyz="${conveyor_x} 0.64 ${belt_height}" yaw="0.4" scale="0.90"/>
+    <xacro:cabbage xyz="${conveyor_x} 1.08 ${belt_height}" yaw="4.0" scale="0.95"/>
     </geometry>
   </xacro:fixed_part>
 
-  <!-- Euro pallet (800 x 1200) with a stack of finished cartons. -->
+  <!-- Euro pallet (800 x 1200) heaped with cabbages. -->
   <xacro:property name="px" value="-0.45"/>
   <xacro:property name="py" value="1.05"/>
   <xacro:fixed_part name="pallet_station">
@@ -175,14 +207,18 @@
                size="0.8 0.145 0.022" material="pallet_wood"/>
     <xacro:row x="${px - 0.34}" y="${py}" z="0.133" dx="0.17" dy="0" dz="0" count="5"
                size="0.12 1.2 0.022" material="pallet_wood"/>
-    <xacro:row x="${px - 0.195}" y="${py - 0.39}" z="0.27" dx="0" dy="0.39" dz="0" count="3"
-               size="0.38 0.38 0.25" material="cardboard"/>
-    <xacro:row x="${px + 0.195}" y="${py - 0.39}" z="0.27" dx="0" dy="0.39" dz="0" count="3"
-               size="0.38 0.38 0.25" material="cardboard_dark"/>
-    <xacro:row x="${px - 0.195}" y="${py - 0.39}" z="0.522" dx="0" dy="0.39" dz="0" count="2"
-               size="0.38 0.38 0.25" material="cardboard_dark"/>
-    <xacro:block xyz="${px + 0.195} ${py - 0.39} 0.522" size="0.38 0.38 0.25"
-                 material="cardboard"/>
+    <!-- 3 x 5 on the deck (top at z = 0.144), 2 x 4 in the hollows, 3 on top -->
+    <xacro:cabbage_row x="${px - 0.25}" y="${py - 0.5}" z="0.144" dx="0" dy="0.25" count="5"
+                       seed="1"/>
+    <xacro:cabbage_row x="${px}" y="${py - 0.5}" z="0.144" dx="0" dy="0.25" count="5" seed="6"/>
+    <xacro:cabbage_row x="${px + 0.25}" y="${py - 0.5}" z="0.144" dx="0" dy="0.25" count="5"
+                       seed="11"/>
+    <xacro:cabbage_row x="${px - 0.125}" y="${py - 0.375}" z="0.23" dx="0" dy="0.25" count="4"
+                       seed="16"/>
+    <xacro:cabbage_row x="${px + 0.125}" y="${py - 0.375}" z="0.23" dx="0" dy="0.25" count="4"
+                       seed="20"/>
+    <xacro:cabbage_row x="${px}" y="${py - 0.25}" z="0.315" dx="0" dy="0.25" count="3"
+                       seed="24"/>
     </geometry>
   </xacro:fixed_part>
 

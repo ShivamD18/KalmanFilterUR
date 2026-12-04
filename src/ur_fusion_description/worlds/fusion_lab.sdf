@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!--
   The factory hall: concrete floor, painted walls and high-bay lighting.
-  The work cell itself (conveyor, part, pallet, cabinet, guarding) is spawned
+  The work cell itself (conveyor, cabbages, pallet, cabinet, guarding) is spawned
   from urdf/workcell.urdf.xacro so that RViz can show the same scene.
 -->
 <sdf version="1.10">

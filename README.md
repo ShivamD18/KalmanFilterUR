@@ -4,9 +4,9 @@ A small ROS 2 + Gazebo project that shows, with live numbers, why fusing two
 imperfect sensors gives a better distance estimate than either one alone.
 
 A UR5e on a steel riser, inside a guarded work cell, carries a bracket with two
-range sensors that look straight down at a part waiting on a belt conveyor. The
-arm sweeps the sensors from 0.90 m down to 0.15 m above the part and back, the
-way a robot might measure a part before picking it. Three Kalman filters
+range sensors that look straight down at a cabbage waiting on a belt conveyor.
+The arm sweeps the sensors from 0.90 m down to 0.15 m above the cabbage and back,
+the way a robot might measure produce before picking it. Three Kalman filters
 estimate the distance at the same time:
 
 | filter            | uses                    |
@@ -21,9 +21,9 @@ dashboard and RViz show how much smaller the fused uncertainty is.
 
 ![The work cell in Gazebo](docs/workcell_gazebo.png)
 
-*The work cell in Gazebo: belt conveyor with the part, robot on its riser, pallet
-station, control cabinet with stack light, mesh guarding, light curtain and
-floor tape.*
+*The work cell in Gazebo: belt conveyor with a line of cabbages, robot on its
+riser, pallet heaped with cabbages, control cabinet with stack light, mesh
+guarding, light curtain and floor tape.*
 
 ![Live dashboard during a Gazebo run](docs/dashboard_gazebo.png)
 
@@ -94,10 +94,10 @@ colcon test --packages-select ur_fusion && colcon test-result --verbose
 (`gpu_lidar`): a 9×9 ray, 15° cone for the sonar, a 3×3 ray, 3° spot for the IR
 sensor, and a single exact ray along the bracket's centre line as ground truth.
 
-![The sensor bracket over the part](docs/sensor_closeup.png)
+![The sensor bracket over the cabbage](docs/sensor_closeup.png)
 
 *Close-up during the scan: the bracket (sonar and IR sensor side by side) looking
-down at the taped part on the conveyor.*
+down at the cabbage on the conveyor.*
 
 ![The Gazebo GUI with the work cell](docs/gazebo_gui.png)
 
@@ -113,7 +113,7 @@ gives each filter's 2σ in millimetres.
 ![RViz view of the UR5e with its sensor beams](docs/rviz_view.png)
 
 *RViz during a scan: the robot and the work cell, the orange ultrasonic cone and
-the green IR beam on the part, and the ±2σ slabs of the three filters.*
+the green IR beam on the cabbage, and the ±2σ slabs of the three filters.*
 
 **The dashboard** has four panels:
 
@@ -141,14 +141,22 @@ hall around it (floor, walls, lighting) is in `worlds/fusion_lab.sdf`.
 |---|---|
 | robot base | top of a 1.30 m riser at the origin |
 | belt conveyor | along y at x = 0.55 m, belt top 0.70 m |
-| part being measured | 350 × 350 × 150 mm carton, top face at z = 0.85 m |
-| pallet station | Euro pallet with cartons at (-0.45, 1.05) |
+| part being measured | drumhead cabbage, 190 mm across and 150 mm tall, flat top at z = 0.85 m |
+| pallet station | Euro pallet heaped with 26 cabbages at (-0.45, 1.05) |
 | control cabinet + stack light | (-0.55, -1.0) |
 | guarding | mesh fence on the back and left sides, light curtain on the right |
 
 If you move the part, the conveyor or the riser, update `scan_motion_node`'s
 `surface_point`. It is the centre of the part's top face in `base_link`:
 (0.55, 0, 0.85 − 1.30) = (0.55, 0, −0.45).
+
+The cabbages are meshes made by `scripts/make_cabbage_meshes.py`. The head's top
+is flat out to 60 mm from its centre, so the sonar, the IR spot and the
+ground-truth ray all see the same height, just as they did on a flat-topped
+carton. If you reshape it, keep that disc flat or the sensors pick up a bias.
+
+A concept soft gripper for picking the cabbage up (STEP files and the
+parametric model) is in [`cad/soft_gripper`](cad/soft_gripper/README.md).
 
 ## How it works
 

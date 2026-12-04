@@ -28,5 +28,7 @@
 
   <export>
     <build_type>ament_cmake</build_type>
+    <!-- lets Gazebo resolve package://ur_fusion_description/meshes (the cabbages) -->
+    <gazebo_ros gazebo_model_path="${prefix}/../"/>
   </export>
 </package>
