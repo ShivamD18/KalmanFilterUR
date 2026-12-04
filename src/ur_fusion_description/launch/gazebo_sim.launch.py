@@ -8,6 +8,7 @@ Also starts ros2_control and the Gazebo -> ROS bridge:
 """
 
 import os
+import shlex
 
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction,
@@ -24,6 +25,7 @@ def gazebo(context):
     world = LaunchConfiguration('world').perform(context)
     gui = LaunchConfiguration('gui').perform(context).lower() in ('true', '1', 'yes')
     # Headless still needs off-screen rendering: the sensor beams are GPU ray casts.
+    world = shlex.quote(world)   # gz is started through a shell
     gz_args = f'-r -v 2 {world}' if gui else f'-r -s --headless-rendering -v 2 {world}'
     return [IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -36,8 +38,8 @@ def generate_launch_description():
     pkg = FindPackageShare('ur_fusion_description')
 
     robot_description = ParameterValue(Command([
-        FindExecutable(name='xacro'), ' ',
-        PathJoinSubstitution([pkg, 'urdf', 'ur_fusion.urdf.xacro']),
+        FindExecutable(name='xacro'), ' "',
+        PathJoinSubstitution([pkg, 'urdf', 'ur_fusion.urdf.xacro']), '"',
         ' ur_type:=', LaunchConfiguration('ur_type'),
     ]), value_type=str)
 
@@ -57,8 +59,8 @@ def generate_launch_description():
     # The work cell is static scenery with its own description, so RViz can draw it
     # (from /workcell/robot_description) exactly as Gazebo simulates it.
     workcell_description = ParameterValue(Command([
-        FindExecutable(name='xacro'), ' ',
-        PathJoinSubstitution([pkg, 'urdf', 'workcell.urdf.xacro']),
+        FindExecutable(name='xacro'), ' "',
+        PathJoinSubstitution([pkg, 'urdf', 'workcell.urdf.xacro']), '"',
     ]), value_type=str)
     workcell_state_publisher = Node(
         package='robot_state_publisher',

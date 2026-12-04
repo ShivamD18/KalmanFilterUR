@@ -17,14 +17,14 @@ from launch_ros.substitutions import FindPackageShare
 def generate_launch_description():
     pkg = FindPackageShare('ur_fusion_description')
     robot_description = ParameterValue(Command([
-        FindExecutable(name='xacro'), ' ',
-        PathJoinSubstitution([pkg, 'urdf', 'ur_fusion.urdf.xacro']),
+        FindExecutable(name='xacro'), ' "',
+        PathJoinSubstitution([pkg, 'urdf', 'ur_fusion.urdf.xacro']), '"',
         ' ur_type:=', LaunchConfiguration('ur_type'), ' sim_gazebo:=false',
     ]), value_type=str)
 
     workcell_description = ParameterValue(Command([
-        FindExecutable(name='xacro'), ' ',
-        PathJoinSubstitution([pkg, 'urdf', 'workcell.urdf.xacro']),
+        FindExecutable(name='xacro'), ' "',
+        PathJoinSubstitution([pkg, 'urdf', 'workcell.urdf.xacro']), '"',
     ]), value_type=str)
 
     return LaunchDescription([
