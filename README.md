@@ -158,6 +158,12 @@ carton. If you reshape it, keep that disc flat or the sensors pick up a bias.
 A concept soft gripper for picking the cabbage up (STEP files and the
 parametric model) is in [`cad/soft_gripper`](cad/soft_gripper/README.md).
 
+![Soft gripper concept for picking the cabbage](cad/soft_gripper/preview_section.png)
+
+*Concept soft gripper, in section over the cabbage: four silicone bellows
+fingers that curl in under the head's widest point, and a foam palm pad that
+lands on its flat top.*
+
 ## How it works
 
 ```mermaid
